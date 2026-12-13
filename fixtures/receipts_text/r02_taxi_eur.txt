@@ -1,0 +1,13 @@
+TAXI PARISIEN - Licence 44871
+Course / Trip receipt
+
+Date : 14/11/2026
+Depart : Aeroport CDG Terminal 2E
+Arrivee : Hotel Lumiere, 8 rue Cler, Paris
+
+Tarif forfaitaire (flat fare)     56,00 EUR
+Supplement bagages                 0,00 EUR
+TOTAL TTC                         56,00 EUR
+
+Paiement : carte bancaire
+Merci de votre visite

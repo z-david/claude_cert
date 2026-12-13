@@ -1,0 +1,3 @@
+anthropic>=1.0
+python-dotenv>=1.0
+pillow>=10.1   # only used by fixtures/make_fixtures.py to draw receipt images

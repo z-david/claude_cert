@@ -1,0 +1,14 @@
+# secrets
+.env
+
+# virtual environment
+.venv/
+
+# files the app writes while you run it
+data/
+memories/
+batch_out/
+
+# python
+__pycache__/
+*.pyc

@@ -1,0 +1,17 @@
+THE OAK ROOM
+45 W 44th St, New York NY
+Server: Dana   Table 12   Guests: 3
+11/18/2026  19:42
+
+2  Ribeye                      96.00
+1  Salmon                      34.00
+3  Side salad                  27.00
+1  Bottle Cabernet             78.00
+3  Sparkling water             15.00
+                          ----------
+   Food & bev subtotal        250.00
+   Sales tax 8.875%            22.19
+   Tip                         45.00
+   TOTAL                      317.19
+
+Paid AMEX ****1009
