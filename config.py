@@ -30,7 +30,7 @@ BATCH_DIR = PROJECT_ROOT / "batch_out"        # m04 batch ids/results (gitignore
 # ---------------------------------------------------------------- API key
 # Reads ANTHROPIC_API_KEY from claude_cert/.env if that file exists.
 # If you signed in with `ant auth login` instead, you don't need .env at all.
-load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(PROJECT_ROOT / ".env") 
 
 # ---------------------------------------------------------------- model
 # One place to change the model for the whole course.
