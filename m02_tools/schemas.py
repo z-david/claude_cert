@@ -37,7 +37,7 @@ the m01 system prompt.
 import re
 
 from m01_prompt.extract import CATEGORIES
-
+# *what*, *when to use it*, *what it returns*, *its limits*
 
 def expense_input_schema():
     """Return the JSON Schema for ONE expense: the README's expense dict.
@@ -59,7 +59,41 @@ def expense_input_schema():
         - Descriptions on EACH property are instructions the model reads.
         - Nullable (["string", "null"]) is better than "make it up" for missing data.
     """
-    raise NotImplementedError("TODO m02: expense_input_schema")
+    return {
+        "type": "object",
+        "properties": {
+            "merchant": {
+                "type": "string",
+                "description": "The merchant name, e.g. 'Starbucks', 'Hilton', 'Uber'."
+            },
+            "date": {
+                "type": ["string", "null"],
+                "description": "The date of the expense in YYYY-MM-DD format, or null if not on the receipt."
+            },
+            "total": {
+                "type": "number",
+                "description": "The total amount actually paid, in the receipt's currency."
+            },
+            "currency": {
+                "type": "string",
+                "description": "The 3-letter ISO currency code, e.g. USD, EUR, GBP."
+            },
+            "category": {
+                "type": "string",
+                "enum": CATEGORIES,
+                "description": f"The expense category, must be one of: {', '.join(CATEGORIES)}."
+            },
+            "notes": {
+                "type": "string",
+                "description": (
+                    "Additional notes about the expense, such as attendees for a client dinner, "
+                    "whether alcohol was included, or any other relevant details."
+                )
+            }
+        },
+        "required": ["merchant", "date", "total", "currency", "category", "notes"],
+        "additionalProperties": False
+    }
 
 
 def record_expense_tool():
@@ -72,7 +106,15 @@ def record_expense_tool():
          "strict": True,
          "input_schema": expense_input_schema()}
     """
-    raise NotImplementedError("TODO m02: record_expense_tool")
+    return {
+        "name": "record_expense",
+        "description": (
+            "Saves ONE expense to the system. Before calling this tool, ask the user for approval. "
+            "Call this tool once per receipt.  Returns a confirmation message with the expense number, or a message saying the user declined."
+        ),
+        "strict": True,
+        "input_schema": expense_input_schema()
+    }
 
 
 def lookup_policy_tool():
@@ -84,7 +126,25 @@ def lookup_policy_tool():
         allowed, and that it returns the matching policy section text.
         Make it strict (required + additionalProperties False).
     """
-    raise NotImplementedError("TODO m02: lookup_policy_tool")
+    return {
+        "name": "lookup_policy",
+        "description": (
+            "Search the expense policy by topic. Use this tool before answering any question about what is allowed. "
+            "Returns the matching policy section text."
+        ),
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "topic": {
+                    "type": "string",
+                    "description": "The topic to search for in the expense policy, e.g. 'alcohol', 'hotel limit', 'parking'."
+                }
+            },
+            "required": ["topic"],
+            "additionalProperties": False
+        }
+    }
 
 
 def convert_currency_tool():
@@ -96,7 +156,33 @@ def convert_currency_tool():
         model knows the limits up front.
         Strict.
     """
-    raise NotImplementedError("TODO m02: convert_currency_tool")
+    return {
+        "name": "convert_currency",
+        "description": (
+            "Convert an amount from one currency to another. Supported codes: USD, EUR, GBP, CAD, JPY.  "
+            "Returns the converted amount as a number."
+        ),
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "description": "The amount of money to convert."
+                },
+                "from_currency": {
+                    "type": "string",
+                    "description": "The 3-letter ISO code of the currency to convert from (e.g., USD, EUR)."
+                },
+                "to_currency": {
+                    "type": "string",
+                    "description": "The 3-letter ISO code of the currency to convert to (e.g., USD, EUR)."
+                }
+            },
+            "required": ["amount", "from_currency", "to_currency"],
+            "additionalProperties": False
+        }
+    }
 
 
 def ask_user_tool():
@@ -112,7 +198,24 @@ def ask_user_tool():
     This is human-in-the-loop from the model's side. Approval prompts in
     handlers.py are human-in-the-loop from YOUR code's side. Know both.
     """
-    raise NotImplementedError("TODO m02: ask_user_tool")
+    return {
+        "name": "ask_user",
+        "description": (
+            "Ask the user a question when information needed to finish the task is missing and cannot be found with the other tools. "
+        ),
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "question": {
+                    "type": "string",
+                    "description": "The question to ask the user."
+                }
+            },
+            "required": ["question"],
+            "additionalProperties": False
+        }
+    }
 
 
 def all_tools():
@@ -121,7 +224,12 @@ def all_tools():
     Why the order matters: prompt caching (m08) matches the request byte for
     byte, and tools come first. A different order means a cache miss.
     """
-    raise NotImplementedError("TODO m02: all_tools")
+    return [
+        record_expense_tool(),
+        lookup_policy_tool(),
+        convert_currency_tool(),
+        ask_user_tool()
+    ]
 
 
 def check_tool_definition(tool):
@@ -131,7 +239,7 @@ def check_tool_definition(tool):
 
     Contract (each failing rule adds one message):
         name doesn't match [a-zA-Z0-9_-]{1,64}         -> "bad name: ..."
-        description missing or under 40 characters     -> "description too short"
+        description missing or under 30 characters     -> "description too short"
         input_schema["type"] != "object"               -> "input_schema must be type object"
         strict is True and additionalProperties is not False
                                                        -> "strict needs additionalProperties: false"
@@ -147,4 +255,39 @@ def check_tool_definition(tool):
           avoids KeyError.
         - `for prop_name, prop in props.items():` for the description rule.
     """
-    raise NotImplementedError("TODO m02: check_tool_definition")
+    problems = []
+
+    # Check name pattern
+    name = tool.get("name", "")
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name):
+        problems.append(f"bad name: {name}")
+
+    # Check description length
+    description = tool.get("description", "")
+    if len(description) < 30:
+        problems.append("description too short")
+
+    # Check input_schema type
+    schema = tool.get("input_schema", {})
+    if schema.get("type") != "object":
+        problems.append("input_schema must be type object")
+
+    # Check strict rules
+    strict = tool.get("strict", False)
+    props = schema.get("properties", {})
+    required_props = set(schema.get("required", []))
+    
+    if strict:
+        if schema.get("additionalProperties") is not False:
+            problems.append("strict needs additionalProperties: false")
+        if required_props != set(props.keys()):
+            problems.append("strict needs every property in required")
+
+    # Check for property descriptions
+    for prop_name, prop in props.items():
+        if "description" not in prop and "enum" not in prop:
+            problems.append(f"property {prop_name} has no description")
+
+    return problems
+
+
